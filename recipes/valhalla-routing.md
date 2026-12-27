@@ -18,4 +18,4 @@ Region pack (not a tile layer): Valhalla routing tiles built from an OpenStreetM
 
 ## Parameters
 
-`region` (slug, default `idaho`) and `geofabrik_path` (default `north-america/us/idaho`). Run: `gh workflow run valhalla-routing -f region=<slug> -f geofabrik_path=<path>`. Also scheduled quarterly. Script: `scripts/build-valhalla-routing.sh`.
+`region` (slug, default `idaho`), `geofabrik_path` (default `north-america/us/idaho`), `custom_lua` (default false: build with `recipes/routing-graph.lua`, the track grade rule of `recipes/routing-tiles.md`) and `publish` (default true; false = test build: no release, no catalogue entry, the tar and its manifest stay as a 7-day run artifact). Run: `gh workflow run valhalla-routing -f region=<slug> -f geofabrik_path=<path>`. Also scheduled quarterly. Script: `scripts/build-valhalla-routing.sh`.

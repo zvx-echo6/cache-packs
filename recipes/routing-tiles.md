@@ -60,7 +60,7 @@ commented block that marks tracks for the app's car check. The build reads it th
 `custom_lua` input). Two existing edge fields carry the result; car costing reads neither:
 
 - `sac_scale = 1` (hiking): `highway=track` with `tracktype` grade1 or grade2 and no `sac_scale` tag of its own. A way's own `sac_scale` is never overwritten.
-- `hov_type = HOV3`: REFUSED for cars. `tracktype` grade3, grade4 or grade5; `4wd_only=yes` on any road; or a track whose own `sac_scale` is above hiking (a mountain or alpine value; any other value, such as "?", is none to Valhalla and is left alone).
+- `hov_type = HOV3` (`trace_attributes` writes it as `HOV-3`; ordinary edges read `HOV-2`): REFUSED for cars. `tracktype` grade3, grade4 or grade5; `4wd_only=yes` on any road; or a track whose own `sac_scale` is above hiking (a mountain or alpine value; any other value, such as "?", is none to Valhalla and is left alone).
 - A track with no `tracktype` and no `4wd_only` gets neither: allowed, reported as unpaved.
 
 Pedestrian costing reads `sac_scale`, so only value 1 is used (walking time on grade1/2 tracks about 1.11 times, never refused).
