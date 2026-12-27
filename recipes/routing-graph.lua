@@ -1791,26 +1791,20 @@ function filter_tags_generic(kv)
 
   -- CACHE CHANGE (track grade, the only difference from Valhalla 3.7.0's stock graph.lua; recipes/routing-tiles.md "Track grade").
   -- Valhalla has no field for tracktype, so the car rule is carried in one edge field that car costing never reads:
-  --   hov_type  = HOV3       : REFUSED for cars = tracktype grade3/4/5, or 4wd_only=yes on any road,
-  --                            or a track whose own sac_scale is above hiking
-  -- Grade1/2 tracks and bare tracks get no mark (allowed, shown as unpaved). sac_scale is never written here.
-  -- Nothing else is touched: surface, use, speed, access stay stock.
+  --   hov_type  = HOV3       : "may need 4WD or high clearance" (an advisory, never a refusal) =
+  --                            a track with tracktype grade4 or grade5, or 4wd_only=yes on any road,
+  --                            or smoothness very_bad, horrible or very_horrible on any road
+  -- Grade3 tracks, bare tracks and dirt roads get no mark (the app counts them only as unpaved). sac_scale is never written here.
+  -- smoothness=impassable is left to Valhalla's stock handling. Nothing else is touched: surface, use, speed, access stay stock.
   if kv["highway"] == "track" then
-    local own_sac = kv["sac_scale"]
-    -- own sac_scale above hiking: the words Valhalla itself reads as above 1 (pbfgraphparser.cc sac_scale handler: substring match, any case).
-    -- Anything else ("?", "none", a typo) is read by Valhalla as none, so it is not "above hiking" here either.
-    local own_above = false
-    if own_sac ~= nil then
-      local lower = string.lower(own_sac)
-      own_above = string.find(lower, "alpine_hiking", 1, true) ~= nil or string.find(lower, "mountain_hiking", 1, true) ~= nil
-    end
-    if own_above then
-      kv["hov_type"] = "HOV3"
-    elseif kv["tracktype"] == "grade3" or kv["tracktype"] == "grade4" or kv["tracktype"] == "grade5" then
+    if kv["tracktype"] == "grade4" or kv["tracktype"] == "grade5" then
       kv["hov_type"] = "HOV3"
     end
   end
   if kv["4wd_only"] == "yes" then
+    kv["hov_type"] = "HOV3"
+  end
+  if kv["smoothness"] == "very_bad" or kv["smoothness"] == "horrible" or kv["smoothness"] == "very_horrible" then
     kv["hov_type"] = "HOV3"
   end
 

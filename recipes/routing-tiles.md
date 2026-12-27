@@ -57,13 +57,14 @@ differences (2, 4, 13 and 18 differ in distance or start point).
 `recipes/routing-graph.lua` is Valhalla 3.7.0's stock `lua/graph.lua` (sha256 203c87fe83d48de2587d4bc53e22725a7151e1af29d2f1893e744eccbe81d6be) plus one
 commented block that marks tracks for the app's car check. The build reads it through `mjolnir.graph_lua_name`
 (`/work/admin/graph.lua`, copied by `build-routing-tiles.sh`; the Idaho workflow uses the same file through its
-`custom_lua` input). One existing edge field carries the result; car costing does not read it. Only refused ways are marked; `sac_scale` is never written:
+`custom_lua` input). One existing edge field carries the result; car costing does not read it. The mark is an advisory only (the app never refuses or cuts a route at it); `sac_scale` is never written:
 
-- `hov_type = HOV3` (`trace_attributes` writes it as `HOV-3`; ordinary edges read `HOV-2`): REFUSED for cars. `tracktype` grade3, grade4 or grade5; `4wd_only=yes` on any road; or a track whose own `sac_scale` is above hiking (a mountain or alpine value; any other value, such as "?", is none to Valhalla and is left alone).
-- Grade1, grade2 and bare tracks (no `tracktype`, no `4wd_only`) get no mark: allowed, reported as unpaved.
+- `hov_type = HOV3` (`trace_attributes` writes it as `HOV-3`; ordinary edges read `HOV-2`): "may need 4WD or high clearance". A track with `tracktype` grade4 or grade5; `4wd_only=yes` on any road; or `smoothness` very_bad, horrible or very_horrible on any road. `smoothness=impassable` stays with Valhalla's stock handling.
+- Grade1, grade2, grade3 and bare tracks, and dirt roads, get no mark. The app counts them only toward "unpaved road" (Valhalla's own `unpaved` edge flag).
+- The app shows two route notes from this: "Includes N mi of unpaved road." (all unpaved edges, shown from 100 m) and "Includes N mi of track that may need 4WD or high clearance." (all HOV-3 edges, shown above 0; this one needs the marker below).
 
 Pedestrian, bicycle and every other costing see the same edges as stock (nothing they read is changed; `hov_type` is not read by them).
-When publishing a build made with this Lua, `current.json` must carry `"track_grade": 1`; the app skips the check without it.
+When publishing a build made with this Lua, `current.json` must carry `"track_grade": 1`; the app shows no 4WD or unpaved note without it.
 (`publish-routing-tiles.sh` does not write that field yet; add it when the North America rebuild is published.)
 
 ## Output (R2, under `routing/`)
