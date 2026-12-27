@@ -1798,7 +1798,14 @@ function filter_tags_generic(kv)
   -- Placed after the speed block above so the bike code earlier in this file never sees the sac_scale value we add.
   if kv["highway"] == "track" then
     local own_sac = kv["sac_scale"]
-    if own_sac ~= nil and own_sac ~= "" and own_sac ~= "hiking" and own_sac ~= "none" then
+    -- own sac_scale above hiking: the words Valhalla itself reads as above 1 (pbfgraphparser.cc sac_scale handler: substring match, any case).
+    -- Anything else ("?", "none", a typo) is read by Valhalla as none, so it is not "above hiking" here either.
+    local own_above = false
+    if own_sac ~= nil then
+      local lower = string.lower(own_sac)
+      own_above = string.find(lower, "alpine_hiking", 1, true) ~= nil or string.find(lower, "mountain_hiking", 1, true) ~= nil
+    end
+    if own_above then
       kv["hov_type"] = "HOV3"
     elseif kv["tracktype"] == "grade3" or kv["tracktype"] == "grade4" or kv["tracktype"] == "grade5" then
       kv["hov_type"] = "HOV3"
