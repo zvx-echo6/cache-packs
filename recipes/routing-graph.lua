@@ -1790,12 +1790,11 @@ function filter_tags_generic(kv)
   end
 
   -- CACHE CHANGE (track grade, the only difference from Valhalla 3.7.0's stock graph.lua; recipes/routing-tiles.md "Track grade").
-  -- Valhalla has no field for tracktype, so the car rule is carried in two edge fields that car costing never reads:
-  --   sac_scale = hiking (1) : tracktype grade1 or grade2, and the way has no sac_scale tag of its own (a mapper's tag is never overwritten)
+  -- Valhalla has no field for tracktype, so the car rule is carried in one edge field that car costing never reads:
   --   hov_type  = HOV3       : REFUSED for cars = tracktype grade3/4/5, or 4wd_only=yes on any road,
   --                            or a track whose own sac_scale is above hiking
-  -- A track with no tracktype and no 4wd_only gets neither (allowed, shown as unpaved). Nothing else is touched: surface, use, speed, access stay stock.
-  -- Placed after the speed block above so the bike code earlier in this file never sees the sac_scale value we add.
+  -- Grade1/2 tracks and bare tracks get no mark (allowed, shown as unpaved). sac_scale is never written here.
+  -- Nothing else is touched: surface, use, speed, access stay stock.
   if kv["highway"] == "track" then
     local own_sac = kv["sac_scale"]
     -- own sac_scale above hiking: the words Valhalla itself reads as above 1 (pbfgraphparser.cc sac_scale handler: substring match, any case).
@@ -1809,8 +1808,6 @@ function filter_tags_generic(kv)
       kv["hov_type"] = "HOV3"
     elseif kv["tracktype"] == "grade3" or kv["tracktype"] == "grade4" or kv["tracktype"] == "grade5" then
       kv["hov_type"] = "HOV3"
-    elseif (kv["tracktype"] == "grade1" or kv["tracktype"] == "grade2") and own_sac == nil then
-      kv["sac_scale"] = "hiking"
     end
   end
   if kv["4wd_only"] == "yes" then
