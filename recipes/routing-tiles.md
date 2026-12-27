@@ -52,6 +52,21 @@ Result on the 40 trips (Cache duration within 10% of Apple's): 33 of 40 (na-2026
 8/10, highway 10/10, rural 8/10. Mean absolute error 9.7% -> 8.3%. The trips still off are mostly route or snapping
 differences (2, 4, 13 and 18 differ in distance or start point).
 
+## Track grade
+
+`recipes/routing-graph.lua` is Valhalla 3.7.0's stock `lua/graph.lua` (sha256 203c87fe83d48de2587d4bc53e22725a7151e1af29d2f1893e744eccbe81d6be) plus one
+commented block that marks tracks for the app's car check. The build reads it through `mjolnir.graph_lua_name`
+(`/work/admin/graph.lua`, copied by `build-routing-tiles.sh`; the Idaho workflow uses the same file through its
+`custom_lua` input). Two existing edge fields carry the result; car costing reads neither:
+
+- `sac_scale = 1` (hiking): `highway=track` with `tracktype` grade1 or grade2 and no `sac_scale` tag of its own. A way's own `sac_scale` is never overwritten.
+- `hov_type = HOV3`: REFUSED for cars. `tracktype` grade3, grade4 or grade5; `4wd_only=yes` on any road; or a track whose own `sac_scale` is above hiking.
+- A track with no `tracktype` and no `4wd_only` gets neither: allowed, reported as unpaved.
+
+Pedestrian costing reads `sac_scale`, so only value 1 is used (walking time on grade1/2 tracks about 1.11 times, never refused).
+When publishing a build made with this Lua, `current.json` must carry `"track_grade": 1`; the app skips the check without it.
+(`publish-routing-tiles.sh` does not write that field yet; add it when the North America rebuild is published.)
+
 ## Output (R2, under `routing/`)
 
 - `<build>/<level>/<aaa>/<bbb>/<ccc>.gph.gz`: each tile, gzip -n. Valhalla tiling: level 0 = 4 degrees, 1 = 1 degree,

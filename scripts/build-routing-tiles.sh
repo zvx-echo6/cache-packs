@@ -16,12 +16,13 @@ SPEEDS_SHA=9953f78c2407b8d2e3701fce6cc93c6a91b207a365a5d2f5564a6d1c231e5ba7
 BOUNDARIES="148838"
 mkdir -p "$W/admin"
 cp "$HERE/merge_speeds.py" "$HERE/osm_to_pbf.py" "$HERE/../recipes/routing-speed-corrections.json" "$W/admin/"
+cp "$HERE/../recipes/routing-graph.lua" "$W/admin/graph.lua"   # track grade: Valhalla 3.7.0 graph.lua plus one block
 
 # config: the previous build's, paths moved to /work, our admin db and speed table
 docker run --rm --entrypoint jq -v "$S":/src:ro $I \
   '.mjolnir.tile_dir="/work/valhalla_tiles" | .mjolnir.tile_extract="/work/valhalla_tiles.tar" | .mjolnir.traffic_extract="/work/traffic.tar"
    | .mjolnir.admin="/work/admin/admins.sqlite" | .mjolnir.timezone="/src/timezones.sqlite" | .mjolnir.transit_dir="/work/transit_tiles"
-   | .mjolnir.concurrency=12 | .mjolnir.default_speeds_config="/work/default_speeds.json"' /src/valhalla.json > "$W/valhalla.json"
+   | .mjolnir.concurrency=12 | .mjolnir.default_speeds_config="/work/default_speeds.json" | .mjolnir.graph_lua_name="/work/admin/graph.lua"' /src/valhalla.json > "$W/valhalla.json"
 
 # admin db: the extract plus the full boundary relations, so the US polygon is complete
 docker run --rm -v "$W/admin":/a python:3.12-slim pip install -q --root-user-action ignore --target /a/pylib osmium

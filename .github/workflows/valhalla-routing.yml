@@ -11,6 +11,14 @@ on:
       geofabrik_path:
         description: Extract path on download.geofabrik.de, without -latest.osm.pbf
         default: north-america/us/idaho
+      custom_lua:
+        description: Build with recipes/routing-graph.lua (track grade rule)
+        type: boolean
+        default: false
+      publish:
+        description: Release and list the pack (false = test build, kept only as a run artifact)
+        type: boolean
+        default: true
   schedule:
     - cron: "43 4 20 */3 *"
 
@@ -31,6 +39,8 @@ jobs:
         env:
           REGION: ${{ inputs.region || 'idaho' }}
           GEOFABRIK_PATH: ${{ inputs.geofabrik_path || 'north-america/us/idaho' }}
+          CUSTOM_LUA: ${{ inputs.custom_lua && 'true' || 'false' }}
+          PUBLISH: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish && 'false' || 'true' }}
           GH_TOKEN: ${{ github.token }}
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -38,3 +48,11 @@ jobs:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: scripts/build-valhalla-routing.sh
+      - name: Keep the test build as an artifact (publish=false only)
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: valhalla-${{ inputs.region }}-test
+          path: ${{ runner.temp }}/valhalla/out/
+          retention-days: 7
+          compression-level: 0

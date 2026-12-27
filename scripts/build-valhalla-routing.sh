@@ -24,6 +24,17 @@ echo "$(cat "$W/pbf.md5")  $W/custom_files/$REGION.osm.pbf" | md5sum -c -
 ls -l "$W/custom_files"
 
 docker pull -q "$VALHALLA_IMAGE"
+# CUSTOM_LUA=true: build with recipes/routing-graph.lua (the track grade rule, same file as the North America build).
+# The image keeps an existing valhalla.json and only rewrites its paths, so write the config first and add graph_lua_name.
+if [ "${CUSTOM_LUA:-false}" = "true" ]; then
+  cp "$(dirname "$0")/../recipes/routing-graph.lua" "$W/custom_files/graph.lua"
+  docker run --rm --entrypoint valhalla_build_config "$VALHALLA_IMAGE" > "$W/custom_files/valhalla.json"
+  docker run --rm --entrypoint jq -v "$W/custom_files:/custom_files:ro" "$VALHALLA_IMAGE" \
+    '.mjolnir.graph_lua_name="/custom_files/graph.lua"' /custom_files/valhalla.json > "$W/valhalla.lua.json"
+  mv "$W/valhalla.lua.json" "$W/custom_files/valhalla.json"
+  jq -e '.mjolnir.graph_lua_name == "/custom_files/graph.lua"' "$W/custom_files/valhalla.json"
+  sha256sum "$W/custom_files/graph.lua"
+fi
 docker run --rm -v "$W/custom_files:/custom_files" \
   -e serve_tiles=False -e force_rebuild=True -e build_tar=True -e build_admins=True -e build_time_zones=True \
   -e build_elevation=False -e tileset_name=valhalla_tiles "$VALHALLA_IMAGE"
@@ -48,6 +59,12 @@ TAR_SIZE="$(stat -c %s "$TAR")"
     > "valhalla-$REGION-manifest.json" )
 cat "$W/out/valhalla-$REGION-manifest.json"
 ls -l "$W/out"
+
+# PUBLISH=false: test build. Stop here; the workflow keeps $W/out as a run artifact. Nothing is released or listed.
+if [ "${PUBLISH:-true}" != "true" ]; then
+  [ -f "$W/custom_files/graph.lua" ] && cp "$W/custom_files/graph.lua" "$W/custom_files/valhalla.json" "$W/out/"
+  echo "PUBLISH=false: no release, no catalogue entry"; exit 0
+fi
 
 if gh release view "$TAG" >/dev/null 2>&1; then
   gh release upload "$TAG" "$W/out"/* --clobber
