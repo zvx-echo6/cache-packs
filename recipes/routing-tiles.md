@@ -79,9 +79,12 @@ When publishing a build made with this Lua, `current.json` must carry `"track_gr
 
 ## Steps (on the builder, no host installs: the tools run in rootless Podman containers, never Docker)
 
-Run the script with `CONTAINERS_STORAGE_CONF` pointing at a `storage.conf` that puts `graphroot` and `runroot` inside the
-work folder, so the images (`ghcr.io/valhalla/valhalla-scripted:3.7.0`, `docker.io/library/python:3.12-slim`,
-`docker.io/library/rust:1.90-slim`) stay out of the home folder and cleanup is one folder.
+Every `podman` command (pull, run) is started through `/opt/echo6/bin/echo6-run` as the build user, with the default
+Podman config, whose storage is the shared `/srv/build/cache/containers/storage`. The images are
+`ghcr.io/valhalla/valhalla-scripted:3.7.0`, `docker.io/library/python:3.12-slim` and `docker.io/library/rust:1.90-slim`.
+Every `podman run` uses `--network=none` (no ports, no host network, no `--privileged`). Three steps need network inside a
+container and cannot run that way on Sherman: `pip install osmium` (python image), `cargo build` of tilecut (crate
+downloads) and `valhalla_build_timezones` (boundary download, makes `timezones.sqlite`).
 
 1. `scripts/build-routing-tiles.sh <build> /build/valhalla/custom_files <work dir> <tilecut src>`: parse and graph build
    (12 threads, about 2.2 hours), enhance through cleanup with the speed table (6 threads; 12 ran out of memory at
