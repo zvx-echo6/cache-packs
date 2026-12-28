@@ -77,11 +77,15 @@ When publishing a build made with this Lua, `current.json` must carry `"track_gr
 - First build: `na-2026-10-18`, 30,720 tiles, 24.2 GB raw, 8.7 GB gzipped, no speed table.
 - `na-2026-10-29-speeds2`: same extract, fixed admin database, published speed table with our corrections.
 
-## Steps (on the builder, no host installs: the tools run in containers)
+## Steps (on the builder, no host installs: the tools run in rootless Podman containers, never Docker)
+
+Run the script with `CONTAINERS_STORAGE_CONF` pointing at a `storage.conf` that puts `graphroot` and `runroot` inside the
+work folder, so the images (`ghcr.io/valhalla/valhalla-scripted:3.7.0`, `docker.io/library/python:3.12-slim`,
+`docker.io/library/rust:1.90-slim`) stay out of the home folder and cleanup is one folder.
 
 1. `scripts/build-routing-tiles.sh <build> /build/valhalla/custom_files <work dir> <tilecut src>`: parse and graph build
    (12 threads, about 2.2 hours), enhance through cleanup with the speed table (6 threads; 12 ran out of memory at
-   12 GB), tar, build tilecut (`rust:1.90-slim`) and `tilecut --explode` (about 3 minutes).
+   12 GB), tar, build tilecut (`docker.io/library/rust:1.90-slim`) and `tilecut --explode` (about 3 minutes).
 2. Check the speeds before publishing: serve the tar and compare routes with the previous build (`/route`, auto).
 3. `scripts/publish-routing-tiles.sh <build>`: gzip every tile, add the gz sizes to the index, write `current.json`, upload
    with `rclone/rclone:1.68.2` (tiles and index with a one-year immutable cache, `current.json` with five minutes). The R2
