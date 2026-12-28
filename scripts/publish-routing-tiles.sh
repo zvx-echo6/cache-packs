@@ -20,7 +20,10 @@ SPEEDS_SHA=$(sha256sum "$W/default_speeds.json" | cut -c1-64)
 cat > "$W/current.json" <<J
 {"format": 1, "build": "$B", "valhalla": "3.7.0", "source": "Geofabrik north-america-latest.osm.pbf (md5 $MD5), OpenStreetMap contributors, ODbL 1.0", "built_with": "valhalla_build_tiles 3.7.0, build_admins and build_time_zones on, speed table recipes/routing-default-speeds.json (sha256 $SPEEDS_SHA)", "tiles": $TILES, "bytes": $BYTES, "gz_bytes": $GZB, "index": "$B/index.tsv.gz", "index_sha256": "$SHA", "track_grade": 1}
 J
-R="docker run --rm --env-file $W/r2.env -v $W:/data rclone/rclone:1.68.2"
+# OPEN DECISION before publishing: rclone must reach R2 over the network, so this container cannot use --network=none (the
+# rule for every other container in these recipes). On Sherman rootless Podman has no passt, so a container with network
+# needs passt installed (needs Matt's go) or a native rclone on the host instead. Run through /opt/echo6/bin/echo6-run.
+R="podman run --rm --env-file $W/r2.env -v $W:/data docker.io/rclone/rclone:1.68.2"
 . "$W/r2.env"
 $R copy "/data/$B" "r2:$BUCKET/routing/$B" --include "*.gph.gz" --transfers 32 --checkers 32 --header-upload "Cache-Control: public, max-age=31536000, immutable"
 $R copy "/data/$B" "r2:$BUCKET/routing/$B" --include "index.tsv.gz" --header-upload "Cache-Control: public, max-age=31536000, immutable"
