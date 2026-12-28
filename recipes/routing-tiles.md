@@ -65,7 +65,7 @@ commented block that marks tracks for the app's car check. The build reads it th
 
 Pedestrian, bicycle and every other costing see the same edges as stock (nothing they read is changed; `hov_type` is not read by them).
 When publishing a build made with this Lua, `current.json` must carry `"track_grade": 1`; the app shows no 4WD or unpaved note without it.
-(`publish-routing-tiles.sh` does not write that field yet; add it when the North America rebuild is published.)
+(`publish-routing-tiles.sh` writes `"track_grade": 1` in `current.json` since 2026-12-28.)
 
 ## Output (R2, under `routing/`)
 
