@@ -1,0 +1,11 @@
+#!/bin/sh
+# Offline stand-in for curl, used only inside the Valhalla container while valhalla_build_timezones runs with
+# --network=none. valhalla_build_timezones calls: curl -L -s -o ./timezones-with-oceans-1970.shapefile.zip <url>.
+# This copies the local release file (mounted at /src) to the -o target instead of downloading it.
+out=
+while [ $# -gt 0 ]; do
+  if [ "$1" = "-o" ]; then out=$2; shift; fi
+  shift
+done
+[ -n "$out" ] || { echo "offline curl: no -o target" >&2; exit 2; }
+cp /src/timezones-with-oceans-1970.shapefile.zip "$out"

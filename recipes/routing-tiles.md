@@ -81,14 +81,29 @@ When publishing a build made with this Lua, `current.json` must carry `"track_gr
 
 Every `podman` command (pull, run) is started through `/opt/echo6/bin/echo6-run` as the build user, with the default
 Podman config, whose storage is the shared `/srv/build/cache/containers/storage`. The images are
-`ghcr.io/valhalla/valhalla-scripted:3.7.0`, `docker.io/library/python:3.12-slim` and `docker.io/library/rust:1.90-slim`.
-Every `podman run` uses `--network=none` (no ports, no host network, no `--privileged`). Three steps need network inside a
-container and cannot run that way on Sherman: `pip install osmium` (python image), `cargo build` of tilecut (crate
-downloads) and `valhalla_build_timezones` (boundary download, makes `timezones.sqlite`).
+`ghcr.io/valhalla/valhalla-scripted:3.7.0` and `docker.io/library/python:3.12-slim` (the old `rust:1.90-slim` image is no
+longer used).
+Every `podman run` uses `--network=none` (no ports, no host network, no `--privileged`), so nothing inside a container
+downloads. The three steps that used to need network work from files downloaded to the host first, into the source folder
+(`<src dir>`, on Sherman `/srv/build/work/cache/2026-12-28-na-tiles/in/`):
+
+- `pip install osmium` runs offline in the python container: `pip install --no-index --find-links /wheels` against
+  `<src dir>/wheels/`, mounted at `/wheels`. The wheels are `osmium` 4.4.0 (`cp312` manylinux x86_64) and its dependency
+  `requests` 2.34.2 with `urllib3`, `idna`, `certifi` and `charset_normalizer` (pure Python), from PyPI
+  (`https://pypi.org/pypi/<name>/json`, files at `files.pythonhosted.org`). The exact URLs and sha256 are in the build report.
+- `timezones.sqlite` is built by the image's own `valhalla_build_timezones` in a container with no network. That script
+  (3.7.0) downloads
+  `https://github.com/evansiroky/timezone-boundary-builder/releases/download/2026a/timezones-with-oceans-1970.shapefile.zip`
+  with `curl -L -s -o <file> <url>`. The zip is downloaded to `<src dir>` beforehand, and the container gets
+  `scripts/offline-shims/curl` first on its `PATH`: a three-line stand-in that copies `/src/timezones-with-oceans-1970.shapefile.zip`
+  to the `-o` target. Nothing in the Valhalla script is patched. A ready `<src dir>/timezones.sqlite` skips this step.
+- tilecut is built and run on the host, not in a container: `cargo fetch --locked` (host network), then
+  `cargo build --release --offline --locked` and `tilecut --explode`. On Sherman use the toolchain
+  `/srv/build/tools/rust-1.99.1` (`. /srv/build/tools/env.sh`) with `CARGO_HOME` and `CARGO_TARGET_DIR` inside the job folder.
 
 1. `scripts/build-routing-tiles.sh <build> /build/valhalla/custom_files <work dir> <tilecut src>`: parse and graph build
    (12 threads, about 2.2 hours), enhance through cleanup with the speed table (6 threads; 12 ran out of memory at
-   12 GB), tar, build tilecut (`docker.io/library/rust:1.90-slim`) and `tilecut --explode` (about 3 minutes).
+   12 GB), tar, build tilecut (host cargo) and `tilecut --explode` (about 3 minutes).
 2. Check the speeds before publishing: serve the tar and compare routes with the previous build (`/route`, auto).
 3. `scripts/publish-routing-tiles.sh <build>`: gzip every tile, add the gz sizes to the index, write `current.json`, upload
    with `rclone/rclone:1.68.2` (tiles and index with a one-year immutable cache, `current.json` with five minutes). The R2
