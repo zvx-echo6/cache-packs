@@ -106,7 +106,12 @@ outside the echo6-run job unit's cgroup, so its memory limit would not apply to 
    (12 threads, about 2.2 hours), enhance through cleanup with the speed table (6 threads; 12 ran out of memory at
    12 GB), tar, build tilecut (host cargo) and `tilecut --explode` (about 3 minutes).
 2. Check the speeds before publishing: serve the tar and compare routes with the previous build (`/route`, auto).
-3. `scripts/publish-routing-tiles.sh <build>`: gzip every tile, add the gz sizes to the index, write `current.json`, upload
-   with `rclone/rclone:1.68.2` (tiles and index with a one-year immutable cache, `current.json` with five minutes). The R2
-   keys go in an env file readable only by root for the upload and are deleted after.
+3. `scripts/publish-routing-tiles.sh <build> <work dir> <pbf.md5> [r2.env]`, run on Sherman through `echo6-run` (class
+   background): gzip every tile, add the gz sizes to the index, write `current.json`, upload with the host's native
+   `/usr/bin/rclone` (no container; Matt, 2026-12-28): tiles and index with a one-year immutable cache. Then a verify gate
+   compares the remote tile count and bytes with the index and the remote `index.tsv.gz` size with the local file; any
+   difference stops the script before `current.json` changes. Last it saves the live manifest as `current.before.json`,
+   uploads the new `current.json` (five minutes) and reads it back. Nothing on R2 is deleted. The R2 keys go in an env file
+   (mode 600, written over ssh stdin) that the script shreds as soon as it has read it. The NA upload takes several hours
+   (see the runbook `cache-routing-tiles-build-publish` in the vault).
 4. Delete the working tiles once uploaded. Keep a build in R2 until every device has updated past it.
