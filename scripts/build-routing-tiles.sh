@@ -18,7 +18,7 @@ B=$1; S=$2; W=$3; T=$4
 I=ghcr.io/valhalla/valhalla-scripted:3.7.0
 PY=docker.io/library/python:3.12-slim
 HERE=$(cd "$(dirname "$0")" && pwd)
-P="podman run --rm --network=none"
+P="podman run --rm --network=none --cgroups=split"   # split: the container stays in the echo6-run job unit's cgroup
 # OpenStreetMapSpeeds/schema default_speeds.json, pinned to the commit of 2022-02-14
 SPEEDS_URL=https://raw.githubusercontent.com/OpenStreetMapSpeeds/schema/c9c6872d5ec656f5d290944b44eb1a103ed539fa/default_speeds.json
 SPEEDS_SHA=9953f78c2407b8d2e3701fce6cc93c6a91b207a365a5d2f5564a6d1c231e5ba7

@@ -84,7 +84,8 @@ Podman config, whose storage is the shared `/srv/build/cache/containers/storage`
 `ghcr.io/valhalla/valhalla-scripted:3.7.0` and `docker.io/library/python:3.12-slim` (the old `rust:1.90-slim` image is no
 longer used).
 Every `podman run` uses `--network=none` (no ports, no host network, no `--privileged`), so nothing inside a container
-downloads. The three steps that used to need network work from files downloaded to the host first, into the source folder
+downloads. Every `podman run` (build and publish scripts) also uses `--cgroups=split`: rootless containers otherwise run
+outside the echo6-run job unit's cgroup, so its memory limit would not apply to them. The three steps that used to need network work from files downloaded to the host first, into the source folder
 (`<src dir>`, on Sherman `/srv/build/work/cache/2026-12-28-na-tiles/in/`):
 
 - `pip install osmium` runs offline in the python container: `pip install --no-index --find-links /wheels` against
